@@ -137,6 +137,18 @@ if (video.readyState < 2) await new Promise(r => (video.onloadeddata = r));
 
 log("4 camera ok, tracking");
 const grab = document.createElement("canvas"); grab.width = 320; grab.height = 240;
+// keep the source aspect ratio (portrait videos too): display fits 640x480, model input max side 320
+const cv = document.getElementById("c"), stage = document.getElementById("stage");
+let W = 640, H = 480; let ready = false;
+function fitSize() {
+  const a = (video.videoWidth && video.videoHeight) ? video.videoWidth / video.videoHeight : 4 / 3;
+  H = 480; W = Math.round(480 * a); if (W > 640) { W = 640; H = Math.round(640 / a); }
+  for (const el of [video, cv]) { el.style.width = W + "px"; el.style.height = H + "px"; }
+  cv.width = W; cv.height = H; stage.style.height = H + "px"; stage.style.width = W + "px"; stage.style.margin = "0 auto"; stage.style.position = "relative";
+  if (a >= 1) { grab.width = 320; grab.height = Math.round(320 / a); } else { grab.height = 320; grab.width = Math.round(320 * a); }
+  if (ready) applyImg();  // resizing a canvas resets its filter
+}
+video.addEventListener("loadedmetadata", fitSize); video.addEventListener("resize", fitSize);
 const gctx = grab.getContext("2d", { willReadFrequently: true });
 // image controls: same filter on what the model sees and on the preview; saved between sessions
 const sB = document.getElementById("sB"), sC = document.getElementById("sC");
@@ -156,27 +168,28 @@ const sS = document.getElementById("sS"), bPause = document.getElementById("bPau
 if (localStorage.speed) sS.value = localStorage.speed;
 function applySpeed() { video.playbackRate = +sS.value; document.getElementById("vS").textContent = (+sS.value).toFixed(2) + "×"; localStorage.speed = sS.value; }
 sS.oninput = applySpeed; video.onplay = applySpeed; applySpeed();
+ready = true; fitSize();
 bPause.onclick = () => { if (!video.srcObject) { video.paused ? video.play() : video.pause(); bPause.textContent = video.paused ? "Play" : "Pause"; } };
 let lastT = 0, last = -1, frames = 0, t0 = performance.now(), fps = 0;
 function loop() {
   if (video.currentTime !== last && performance.now() - lastT >= 1000 / MAXFPS) {
     last = video.currentTime; lastT = performance.now();
     const tA = performance.now(); if (!window.n) { window.n = 0; log("5 first detect start"); }
-    gctx.drawImage(video, 0, 0, 320, 240);
-    const r = pose.detectForVideo(gctx.getImageData(0, 0, 320, 240), performance.now());
+    gctx.drawImage(video, 0, 0, grab.width, grab.height);
+    const r = pose.detectForVideo(gctx.getImageData(0, 0, grab.width, grab.height), performance.now());
     if (window.n++ < 3) log("6 detect took " + Math.round(performance.now() - tA) + " ms, person " + (r.landmarks.length > 0));
-    ctx.clearRect(0, 0, 640, 480);
+    ctx.clearRect(0, 0, W, H);
     let lm = r.landmarks[0], wl = r.worldLandmarks[0];
     if (lm) {
       const v = [11, 12, 23, 24].reduce((s, i) => s + (lm[i].visibility ?? 0), 0) / 4;
       const torso = Math.hypot((lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2, (lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2);
       window.stat = `vis ${v.toFixed(2)} torso ${torso.toFixed(2)}`;
-      if (v < MINVIS || torso < MINSIZE) lm = null;
+      if (v < MINVIS || (video.srcObject && torso < MINSIZE)) lm = null;  // size filter: webcam only (empty-room ghosts)
     }
     if (lm) {
       ctx.strokeStyle = "#0f0"; ctx.lineWidth = 3; ctx.beginPath();
       for (const { start, end } of PoseLandmarker.POSE_CONNECTIONS) {
-        ctx.moveTo(lm[start].x * 640, lm[start].y * 480); ctx.lineTo(lm[end].x * 640, lm[end].y * 480);
+        ctx.moveTo(lm[start].x * W, lm[start].y * H); ctx.lineTo(lm[end].x * W, lm[end].y * H);
       }
       ctx.stroke();
       if (ws.readyState === 1) ws.send(packet(bones(wl.map(p => [p.x, p.y, p.z]))));

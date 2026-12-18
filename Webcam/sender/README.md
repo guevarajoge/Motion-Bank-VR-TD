@@ -4,7 +4,7 @@ Double-click **start.command**. The first time, type the main laptop's IP addres
 A Chrome window opens with the webcam and a green skeleton. Close the Terminal window to stop.
 
 **Test without a person:** double-click **test-video.command**. It plays a looping dance video
-(`web/videos/dancer.webm`) instead of the webcam. In the window, the **Camera** / **Video file…** buttons switch the source (mp4, webm, mov), or drop a video on it.
+(`street-dancer.mp4`, downloaded on first run; or `./test-video.command dancer.webm`) instead of the webcam. In the window, the **Camera** / **Video file…** buttons switch the source (mp4, webm, mov), or drop a video on it.
 **Playback** (video files): Pause/Play and speed 0.1×–1.5× (default 0.5×, remembered).
 **Image** sliders (brightness, contrast) correct dark or overexposed footage; they apply to what the model sees and are remembered.
 
