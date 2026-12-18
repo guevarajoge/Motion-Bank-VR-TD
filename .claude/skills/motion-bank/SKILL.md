@@ -18,7 +18,7 @@ description: Conventions and setup for the Motion Bank mocap → TouchDesigner p
 | Name | Role | Notes |
 |---|---|---|
 | **Van Test** | **Sender** (webcam pose → OSC) | MacBookPro11,2 (Mid-2014), Intel Iris Pro, macOS 15 via OpenCore Legacy Patcher. **Cannot run TouchDesigner** (needs AMD GPU on Intel Macs). |
-| **Main MacBook** | **Receiver** (OSC in → render): TouchDesigner + `showcase.7.toe` rig | `osc/oscin1` listens on UDP **6161**. |
+| **Main MacBook** | **Receiver** (OSC in → render): TouchDesigner + `Receiver/receiver-v0.x.x.toe` (lightweight build, separate from `showcase.7.toe`) | `osc/oscin1` listens on UDP **6161**. |
 
 ## Roles and goal
 - Use the words **Sender** and **Receiver** (not client/host).
@@ -74,3 +74,16 @@ github.com/guevarajoge/Motion-Bank-VR-TD
   isn't transmitting right now — it's not a Receiver bug. (Caught this exact false alarm once.)
 - `op(path).openViewer()` steals focus to the new viewer window; re-click/re-focus Textport before
   sending more commands.
+- **Low RAM on Main MacBook causes both a frozen-looking rig and flaky keystroke injection**
+  (truncated commands, `AppleEvent timed out (-1712)`, 120s hangs) — it's not a TD or socket bug.
+  Check `top` for near-0 free PhysMem; a full restart fixes it completely. Confirmed once: same
+  CHOP/viewer worked immediately post-restart with zero code changes.
+- **`keystroke` silently drops characters under load** (parentheses, underscores observed missing),
+  producing `SyntaxError`/`NameError` with no indication anything was typed wrong. For any command
+  with punctuation, prefer `pbcopy` + `Cmd+V` paste over raw `keystroke`.
+- **Never use Cmd+A to "clear the line" in Textport.** If focus has silently slipped to the main
+  network editor (easy to miss — the window still looks like Textport is frontmost), Cmd+A selects
+  *all nodes in the network* and a following Delete deletes them. Caused an accidental 114-node
+  deletion once (caught immediately via the status bar message, undone with Cmd+Z, verified intact).
+  Re-focus Textport via Dialogs → Textport and DATs and confirm with a trivial expression (e.g.
+  `7+7`) before sending anything that clears or deletes.
