@@ -59,3 +59,17 @@ github.com/guevarajoge/Motion-Bank-VR-TD
 - Don't run `/usr/bin/python3` on a machine without Command Line Tools: it pops an installer.
 - Don't `pkill -f "perl relay.pl"` from a shell whose own command line contains that text; use `"perl [r]elay.pl"`.
 - Keychain prompt about "Chromium Safe Storage" / "TouchDesigner Web Render": click Deny.
+- No mouse on Main MacBook: TouchDesigner's own UI isn't exposed via Accessibility, so everything
+  goes through the Textport (Dialogs → Textport and DATs) via keystroke injection.
+- **Textport focus trap**: its Search field can silently steal keyboard focus (typed text/Enter
+  go there instead of the Python prompt, with no visible error). Fix before typing: `Cmd+A`,
+  `Delete`, then `Tab` once, *then* type. Always verify with a trivial expression first.
+- Script SOPs don't recook every frame just because a viewer is open; they only recook when an
+  actual input changes. `inputConnectors[0].connect(chop)` and `.connect(chop.outputConnectors[0])`
+  both raise `td.tdError` from the Textport — unsolved, don't retype blind. An Execute DAT
+  (`par.framestart = True`, `onFrameStart` calls `sop.cook(force=True)`) does force a recook.
+- **Before suspecting the Receiver is frozen, check the raw CHOP first**: read
+  `op('/project1/osc/oscin1')['h:<Bone>1'][0]` twice a second apart. If identical, the Sender
+  isn't transmitting right now — it's not a Receiver bug. (Caught this exact false alarm once.)
+- `op(path).openViewer()` steals focus to the new viewer window; re-click/re-focus Textport before
+  sending more commands.
