@@ -3,6 +3,14 @@
 Goal: drive the TouchDesigner rig on the **Main MacBook** live, from cheap cameras, using the same
 OSC format as the recordings (`/h:<Bone> x y z`, UDP 6161).
 
+**Principle: as economical as possible.** Both laptops are old: minimal CPU/GPU/RAM, no heavy patches.
+
+**Roles:** **Sender** = captures pose and sends OSC (now: Van Test laptop; later iPhone).
+**Receiver** = listens on UDP 6161 and renders (now: Main MacBook).
+
+**What is rendered:** a **quad** between LeftHand, RightHand, RightFoot, LeftFoot. Plus a **debug view**
+(toggle): every joint as a sphere and the bone lines between them.
+
 Milestones are named; release tags (v0.x.y) follow semver separately.
 
 ## 1. Webcam sender on Van Test ✅
@@ -17,17 +25,23 @@ Milestones are named; release tags (v0.x.y) follow semver separately.
 - [ ] Smooth jitter (simple filter on hands and feet).
 - [ ] Fix any bones that look wrong (spine, shoulders, end sites).
 
-## 3. Reliable for sessions
+## 3. Lightweight Receiver
+- [ ] Step 1: standalone TouchDesigner file (`Receiver/receiver.toe`), not the full showcase: OSC In on 6161 →
+      quad (hands + feet) + debug toggle (joint spheres + bone lines). Desktop window, no VR render.
+- [ ] Step 2: decide if TouchDesigner is overkill; if so, replace it with a tiny app that draws the same
+      quad + debug skeleton (e.g. a browser page or small native app), same OSC input.
+
+## 4. Reliable for sessions
 - [ ] Auto-reconnect and a clear "sending / not sending" status.
 - [ ] Hold the last pose when the person leaves the frame.
 - [ ] Short how-to for performers (light, distance, framing).
 
-## 4. Application
+## 5. Sender application
 - [x] Source switch: **Camera** or **Video file** (mp4, webm, mov; drag-and-drop).
 - [ ] One window app: start/stop, target IP field, status, tuning sliders (no Terminal).
 - [ ] Package it (double-click app on macOS).
 
-## 5. iPhone sender
+## 6. iPhone sender
 - [ ] iPhone as the camera, sending the same OSC to the Main MacBook.
 - [ ] Options to compare:
   - **Web page** (MediaPipe in iPhone Safari), served from the Main MacBook over HTTPS

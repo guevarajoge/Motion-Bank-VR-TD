@@ -16,8 +16,13 @@ description: Conventions and setup for the Motion Bank mocap → TouchDesigner p
 ## The two laptops
 | Name | Role | Notes |
 |---|---|---|
-| **Van Test** | Webcam **sender** | MacBookPro11,2 (Mid-2014), Intel Iris Pro, macOS 15 via OpenCore Legacy Patcher. **Cannot run TouchDesigner** (needs AMD GPU on Intel Macs). |
-| **Main MacBook** | **Receiver**: TouchDesigner + `showcase.7.toe` rig | `osc/oscin1` listens on UDP **6161**. |
+| **Van Test** | **Sender** (webcam pose → OSC) | MacBookPro11,2 (Mid-2014), Intel Iris Pro, macOS 15 via OpenCore Legacy Patcher. **Cannot run TouchDesigner** (needs AMD GPU on Intel Macs). |
+| **Main MacBook** | **Receiver** (OSC in → render): TouchDesigner + `showcase.7.toe` rig | `osc/oscin1` listens on UDP **6161**. |
+
+## Roles and goal
+- Use the words **Sender** and **Receiver** (not client/host).
+- The output is a **quad** between LeftHand, RightHand, RightFoot, LeftFoot; a debug toggle shows joint spheres + bone lines.
+- Economical first: a lightweight Receiver, not the full showcase patch (see ROADMAP.md).
 
 ## Repo
 github.com/guevarajoge/Motion-Bank-VR-TD
