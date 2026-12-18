@@ -12,6 +12,8 @@ A Chrome window opens with the webcam and a green skeleton. Close the Terminal w
 - Tuning goes in the page address, e.g. `http://localhost:8765/?scale=1.2&hip=1.0&fx=-1`:
   `minvis` (0.7), `minsize` (0.18, torso length: ignores small false detections), `scale`, `hip` (height offset), `fx`/`fy`/`fz` (axis flips), `maxfps` (default 20).
 
+**Is it sending?** `cat status.txt` (updated every 5 s by the relay).
+
 Files: `relay.pl` (perl, built into macOS), `web/index.html` (page, bone mapping),
 `web/mediapipe/` (MediaPipe pose lite model, works offline).
 

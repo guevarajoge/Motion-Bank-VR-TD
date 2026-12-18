@@ -11,6 +11,7 @@ use File::Basename qw(dirname); use Cwd qw(abs_path);
 
 my $host = shift or die "usage: perl relay.pl <main-laptop-ip> [port]\n";
 my $port = shift || 6161;
+my $dir = dirname(abs_path($0));
 my $web = dirname(abs_path($0)) . "/web";
 my $HTTP = 8765;
 
@@ -35,7 +36,9 @@ while (1) {
     $buf{$s} .= $chunk;
     $isws{$s} ? ws_frames($s) : http($s);
   }
-  if (time - $t0 >= 5) { printf "%.1f packets/s to %s:%d\n", $sent / (time - $t0), $host, $port; ($sent, $t0) = (0, time); }
+  if (time - $t0 >= 5) { my $line = sprintf "%.1f packets/s to %s:%d", $sent / (time - $t0), $host, $port; print "$line\n";
+    if (open my $st, ">", "$dir/status.txt") { print $st scalar(localtime) . "  $line\n"; close $st; }  # watchdog: cat status.txt
+    ($sent, $t0) = (0, time); }
 }
 
 sub drop { my $s = shift; $sel->remove($s); delete $buf{$s}; delete $isws{$s}; close $s; }

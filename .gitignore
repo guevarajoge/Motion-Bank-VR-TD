@@ -4,3 +4,4 @@ Webcam/plugin/
 # Webcam sender: local Chrome profile and saved target IP
 Webcam/sender/.chrome-profile/
 Webcam/sender/target.txt
+Webcam/sender/status.txt
