@@ -1,2 +1,6 @@
 # Local copy of torinmb/mediapipe-touchdesigner (MediaPipe.tox is 180 MB, over the GitHub limit)
 Webcam/plugin/
+
+# Webcam sender: local Chrome profile and saved target IP
+Webcam/sender/.chrome-profile/
+Webcam/sender/target.txt

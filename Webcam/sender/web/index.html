@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pose → OSC</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 13px -apple-system, sans-serif; }
+  #wrap { position: relative; width: 640px; margin: 10px auto; }
+  video, canvas { position: absolute; top: 0; left: 0; width: 640px; height: 480px; transform: scaleX(-1); }
+  #stage { height: 480px; }
+  #info { width: 640px; margin: 0 auto; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage"><video id="v" autoplay playsinline muted></video><canvas id="c" width="640" height="480"></canvas></div></div>
+<div id="info">loading…</div>
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from "./mediapipe/vision_bundle.mjs";
+
+// ---- tuning (override in the URL, e.g. ?scale=1.2&hip=1.0&fx=-1&delegate=CPU)
+const P = new URLSearchParams(location.search);
+const num = (k, d) => (P.has(k) ? parseFloat(P.get(k)) : d);
+const SCALE = num("scale", 1.0);   // MediaPipe world landmarks are metres; rig is metres
+const HIP = num("hip", 0.95);      // lift so feet are near the floor (world origin = hips)
+const FX = num("fx", 1), FY = num("fy", -1), FZ = num("fz", -1); // axis flips (MP: y down)
+const MAXFPS = num("maxfps", 20);   // cap detection rate to save CPU
+const DELEGATE = P.get("delegate") || "CPU";
+
+const info = document.getElementById("info");
+function log(m) { info.textContent = m; try { if (ws && ws.readyState === 1) ws.send("LOG " + m); else pending.push(m); } catch (e) {} }
+const pending = [];
+window.onerror = (m, s, l) => log("ERROR: " + m + " line " + l);
+window.onunhandledrejection = (e) => log("ERROR: " + e.reason);
+const video = document.getElementById("v");
+const ctx = document.getElementById("c").getContext("2d");
+
+// ---- bone mapping: MediaPipe 33 landmarks -> 29 rig bones (names as replay_chunks_osc.py sends them)
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mid = (a, b) => lerp(a, b, 0.5);
+const ext = (from, to, t) => lerp(from, to, 1 + t); // extrapolate past `to`
+
+function bones(L) {
+  const hips = mid(L[23], L[24]), chest = mid(L[11], L[12]), ears = mid(L[7], L[8]);
+  const neck = lerp(chest, ears, 0.3);
+  const b = {
+    Hips: hips,
+    Spine: lerp(hips, chest, 0.15), Spine1: lerp(hips, chest, 0.35), Spine2: lerp(hips, chest, 0.55),
+    Spine3: lerp(hips, chest, 0.75), Spine4: lerp(hips, chest, 0.9),
+    Neck: neck, Head: ears, HeadEE: ext(neck, ears, 0.6),
+    LeftShoulder: lerp(chest, L[11], 0.3), LeftArm: L[11], LeftForeArm: L[13], LeftHand: L[15], LeftFingerBase: mid(L[17], L[19]),
+    RightShoulder: lerp(chest, L[12], 0.3), RightArm: L[12], RightForeArm: L[14], RightHand: L[16], RightFingerBase: mid(L[18], L[20]),
+    LeftUpLeg: L[23], LeftLeg: L[25], LeftFoot: L[27], LeftToeBase: L[31], LeftFootEE: ext(L[27], L[31], 0.3),
+    RightUpLeg: L[24], RightLeg: L[26], RightFoot: L[28], RightToeBase: L[32], RightFootEE: ext(L[28], L[32], 0.3),
+  };
+  for (const k in b) { const p = b[k]; b[k] = [p[0] * FX * SCALE, p[1] * FY * SCALE + HIP, p[2] * FZ * SCALE]; }
+  return b;
+}
+
+// ---- OSC encoding: each message prefixed by its 4-byte length (OSC bundle element layout)
+const enc = new TextEncoder();
+function oscMsg(addr, x, y, z) {
+  const a = enc.encode(addr), alen = (a.length + 4) & ~3; // padded, at least one NUL
+  const buf = new ArrayBuffer(alen + 8 + 12), u8 = new Uint8Array(buf), dv = new DataView(buf);
+  u8.set(a, 0); u8.set(enc.encode(",fff"), alen);
+  dv.setFloat32(alen + 8, x); dv.setFloat32(alen + 12, y); dv.setFloat32(alen + 16, z);
+  return u8;
+}
+function packet(b) {
+  const msgs = Object.entries(b).map(([n, p]) => oscMsg("/h:" + n, p[0], p[1], p[2]));
+  const out = new Uint8Array(msgs.reduce((s, m) => s + 4 + m.length, 0)), dv = new DataView(out.buffer);
+  let o = 0;
+  for (const m of msgs) { dv.setUint32(o, m.length); out.set(m, o + 4); o += 4 + m.length; }
+  return out;
+}
+
+// ---- websocket to the local relay
+let ws = null;
+function connect() {
+  ws = new WebSocket("ws://" + location.host + "/ws");
+  ws.binaryType = "arraybuffer";
+  ws.onclose = () => setTimeout(connect, 1000);
+  ws.onopen = () => { while (pending.length) ws.send("LOG " + pending.shift()); };
+}
+connect();
+
+// ---- MediaPipe pose (pose only, 1 person, lite model)
+log("1 page started, webgl2=" + !!document.createElement("canvas").getContext("webgl2") + ", loading wasm");
+const fileset = await FilesetResolver.forVisionTasks("./mediapipe");
+log("2 wasm ok, creating model (" + DELEGATE + ")");
+let pose;
+try {
+  pose = await PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: "./mediapipe/pose_landmarker_lite.task", delegate: DELEGATE },
+    runningMode: "VIDEO", numPoses: 1,
+  });
+} catch (e) {
+  info.textContent = "GPU failed, using CPU: " + e;
+  pose = await PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: "./mediapipe/pose_landmarker_lite.task", delegate: "CPU" },
+    runningMode: "VIDEO", numPoses: 1,
+  });
+}
+log("3 model ok, starting camera");
+video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, frameRate: 20 } });
+if (video.readyState < 2) await new Promise(r => (video.onloadeddata = r));
+
+log("4 camera ok, tracking");
+const grab = document.createElement("canvas"); grab.width = 320; grab.height = 240;
+const gctx = grab.getContext("2d", { willReadFrequently: true });
+let lastT = 0, last = -1, frames = 0, t0 = performance.now(), fps = 0;
+function loop() {
+  if (video.currentTime !== last && performance.now() - lastT >= 1000 / MAXFPS) {
+    last = video.currentTime; lastT = performance.now();
+    const tA = performance.now(); if (!window.n) { window.n = 0; log("5 first detect start"); }
+    gctx.drawImage(video, 0, 0, 320, 240);
+    const r = pose.detectForVideo(gctx.getImageData(0, 0, 320, 240), performance.now());
+    if (window.n++ < 3) log("6 detect took " + Math.round(performance.now() - tA) + " ms, person " + (r.landmarks.length > 0));
+    ctx.clearRect(0, 0, 640, 480);
+    const lm = r.landmarks[0], wl = r.worldLandmarks[0];
+    if (lm) {
+      ctx.strokeStyle = "#0f0"; ctx.lineWidth = 3; ctx.beginPath();
+      for (const { start, end } of PoseLandmarker.POSE_CONNECTIONS) {
+        ctx.moveTo(lm[start].x * 640, lm[start].y * 480); ctx.lineTo(lm[end].x * 640, lm[end].y * 480);
+      }
+      ctx.stroke();
+      if (ws.readyState === 1) ws.send(packet(bones(wl.map(p => [p.x, p.y, p.z]))));
+    }
+    frames++;
+    const now = performance.now();
+    if (now - t0 > 1000) { fps = frames * 1000 / (now - t0); frames = 0; t0 = now; }
+    info.textContent = `fps ${fps.toFixed(1)}  person ${lm ? "yes" : "no"}  relay ${ws.readyState === 1 ? "connected" : "OFF"}  ` +
+      `scale ${SCALE} hip ${HIP} flips ${FX},${FY},${FZ}`;
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
