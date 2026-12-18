@@ -23,7 +23,14 @@ Milestones are named; release tags (v0.x.y) follow semver separately.
 - [x] First live test on the Main MacBook (receiver moves; upright, Y-up, hips 0.95 m).
 - [x] Axes/scale checked against a replayed recording: left = +x on both, no flip needed; defaults kept.
 - [ ] Smooth jitter (simple filter on hands and feet).
+- [ ] Record button in the sender: record 20–30 s of Jorge (standing, fitted contrasting clothes, plain wall) as the reference test clip. Stock clips tried: belly dancer (skirt, but upright: current default), street dancer (floor work: worse).
 - [ ] Fix any bones that look wrong (spine, shoulders, end sites).
+
+## Next steps (as of 2026-12-18)
+1. Sender: Record button + Jorge's own reference clip.
+2. Receiver: commit `Receiver/receiver-v0.1.0.toe`, show the quad (hands + feet) next to the debug skeleton.
+3. Sender: smoothing for hands and feet (they drive the quad).
+4. Then open a PR `feature/webcam-mocap` → `main`.
 
 ## 3. Lightweight Receiver
 - [ ] Step 1: standalone TouchDesigner file (`Receiver/receiver.toe`), not the full showcase: OSC In on 6161 →
