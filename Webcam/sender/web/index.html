@@ -6,7 +6,9 @@
 <style>
   body { margin: 0; background: #111; color: #ddd; font: 13px -apple-system, sans-serif; }
   #wrap { position: relative; width: 640px; margin: 10px auto; }
-  video, canvas { position: absolute; top: 0; left: 0; width: 640px; height: 480px; transform: scaleX(-1); }
+  video, canvas { position: absolute; top: 0; left: 0; width: 640px; height: 480px; object-fit: fill; transform: scaleX(-1); }
+  body.file video, body.file canvas { transform: none; }
+  #drop { width: 640px; margin: 4px auto; color: #888; }
   #stage { height: 480px; }
   #info { width: 640px; margin: 0 auto; white-space: pre; }
 </style>
@@ -14,6 +16,7 @@
 <body>
 <div id="wrap"><div id="stage"><video id="v" autoplay playsinline muted></video><canvas id="c" width="640" height="480"></canvas></div></div>
 <div id="info">loading…</div>
+<div id="drop">Test mode: drop a video file on this window to play it (loops) instead of the webcam. Or open with ?video=videos/NAME.mp4</div>
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "./mediapipe/vision_bundle.mjs";
 
@@ -103,7 +106,15 @@ try {
   });
 }
 log("3 model ok, starting camera");
-video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, frameRate: 20 } });
+// source: webcam, or a looping video file (?video=… or drag-and-drop) for testing without a person
+function playFile(src) {
+  video.srcObject = null; video.src = src; video.loop = true; video.muted = true;
+  document.body.classList.add("file"); video.play(); log("4 playing test video " + src);
+}
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) playFile(URL.createObjectURL(f)); });
+if (P.get("video")) playFile(P.get("video"));
+else video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, frameRate: 20 } });
 if (video.readyState < 2) await new Promise(r => (video.onloadeddata = r));
 
 log("4 camera ok, tracking");

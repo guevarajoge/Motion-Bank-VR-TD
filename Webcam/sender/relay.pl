@@ -21,7 +21,8 @@ my $srv = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => $HTTP, Li
 print "Open Safari at  http://localhost:$HTTP   (sending OSC to $host:$port, Ctrl+C to stop)\n";
 
 my %mime = (html => 'text/html', mjs => 'text/javascript', js => 'text/javascript',
-            wasm => 'application/wasm', task => 'application/octet-stream');
+            wasm => 'application/wasm', task => 'application/octet-stream',
+            mp4 => 'video/mp4', webm => 'video/webm', mov => 'video/quicktime');
 my $sel = IO::Select->new($srv);
 my (%buf, %isws);
 my ($sent, $t0) = (0, time);

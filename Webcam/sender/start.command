@@ -22,7 +22,7 @@ open -na "/Applications/Google Chrome.app" --args \
   --user-data-dir="$PWD/.chrome-profile" --no-first-run --no-default-browser-check \
   --ignore-gpu-blocklist --enable-unsafe-swiftshader \
   --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling \
-  --app="http://localhost:8765/"
+  --app="http://localhost:8765/${PAGE_QUERY:-}"
 
 echo "Running. Close this window (or Ctrl+C) to stop sending."
 wait $RELAY
