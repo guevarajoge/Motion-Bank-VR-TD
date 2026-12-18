@@ -24,6 +24,8 @@ const SCALE = num("scale", 1.0);   // MediaPipe world landmarks are metres; rig 
 const HIP = num("hip", 0.95);      // lift so feet are near the floor (world origin = hips)
 const FX = num("fx", 1), FY = num("fy", -1), FZ = num("fz", -1); // axis flips (MP: y down)
 const MAXFPS = num("maxfps", 20);   // cap detection rate to save CPU
+const MINVIS = num("minvis", 0.7);  // min visibility of shoulders+hips to count as a real person
+const MINSIZE = num("minsize", 0.18);  // min torso length (fraction of image height)
 const DELEGATE = P.get("delegate") || "CPU";
 
 const info = document.getElementById("info");
@@ -116,7 +118,13 @@ function loop() {
     const r = pose.detectForVideo(gctx.getImageData(0, 0, 320, 240), performance.now());
     if (window.n++ < 3) log("6 detect took " + Math.round(performance.now() - tA) + " ms, person " + (r.landmarks.length > 0));
     ctx.clearRect(0, 0, 640, 480);
-    const lm = r.landmarks[0], wl = r.worldLandmarks[0];
+    let lm = r.landmarks[0], wl = r.worldLandmarks[0];
+    if (lm) {
+      const v = [11, 12, 23, 24].reduce((s, i) => s + (lm[i].visibility ?? 0), 0) / 4;
+      const torso = Math.hypot((lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2, (lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2);
+      window.stat = `vis ${v.toFixed(2)} torso ${torso.toFixed(2)}`;
+      if (v < MINVIS || torso < MINSIZE) lm = null;
+    }
     if (lm) {
       ctx.strokeStyle = "#0f0"; ctx.lineWidth = 3; ctx.beginPath();
       for (const { start, end } of PoseLandmarker.POSE_CONNECTIONS) {
@@ -128,7 +136,7 @@ function loop() {
     frames++;
     const now = performance.now();
     if (now - t0 > 1000) { fps = frames * 1000 / (now - t0); frames = 0; t0 = now; }
-    info.textContent = `fps ${fps.toFixed(1)}  person ${lm ? "yes" : "no"}  relay ${ws.readyState === 1 ? "connected" : "OFF"}  ` +
+    info.textContent = `fps ${fps.toFixed(1)}  ${window.stat || ""}  person ${lm ? "yes" : "no"}  relay ${ws.readyState === 1 ? "connected" : "OFF"}  ` +
       `scale ${SCALE} hip ${HIP} flips ${FX},${FY},${FZ}`;
   }
   setTimeout(loop, 10); // not rAF: keeps running when the window is hidden
