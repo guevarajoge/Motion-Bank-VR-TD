@@ -38,6 +38,7 @@ Milestones are named; release tags (v0.x.y) follow semver separately.
 
 ## 5. Sender application
 - [x] Source switch: **Camera** or **Video file** (mp4, webm, mov; drag-and-drop).
+- [x] Image controls: brightness + contrast (cheap 2D canvas filter on the model input), saved.
 - [ ] One window app: start/stop, target IP field, status, tuning sliders (no Terminal).
 - [ ] Package it (double-click app on macOS).
 

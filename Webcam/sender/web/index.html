@@ -10,6 +10,8 @@
   body.file video, body.file canvas { transform: none; }
   #drop { width: 640px; margin: 6px auto; color: #888; }
   #drop button { font: inherit; padding: 2px 10px; }
+  #img { width: 640px; margin: 4px auto; color: #888; }
+  #img input { width: 120px; vertical-align: middle; }
   #stage { height: 480px; }
   #info { width: 640px; margin: 0 auto; white-space: pre; }
 </style>
@@ -18,6 +20,9 @@
 <div id="wrap"><div id="stage"><video id="v" autoplay playsinline muted></video><canvas id="c" width="640" height="480"></canvas></div></div>
 <div id="info">loading…</div>
 <div id="drop">Source: <button id="bCam">Camera</button> <button id="bFile">Video file…</button> <input id="fileIn" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden> (or drop a video on this window; it loops)</div>
+<div id="img">Image: brightness <input id="sB" type="range" min="0.3" max="2" step="0.05" value="1"> <span id="vB"></span>
+  contrast <input id="sC" type="range" min="0.3" max="2" step="0.05" value="1"> <span id="vC"></span>
+  <button id="bReset">Reset</button></div>
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "./mediapipe/vision_bundle.mjs";
 
@@ -130,6 +135,19 @@ if (video.readyState < 2) await new Promise(r => (video.onloadeddata = r));
 log("4 camera ok, tracking");
 const grab = document.createElement("canvas"); grab.width = 320; grab.height = 240;
 const gctx = grab.getContext("2d", { willReadFrequently: true });
+// image controls: same filter on what the model sees and on the preview; saved between sessions
+const sB = document.getElementById("sB"), sC = document.getElementById("sC");
+function applyImg() {
+  const f = `brightness(${sB.value}) contrast(${sC.value})`;
+  gctx.filter = f; video.style.filter = f;
+  document.getElementById("vB").textContent = (+sB.value).toFixed(2);
+  document.getElementById("vC").textContent = (+sC.value).toFixed(2);
+  localStorage.img = JSON.stringify([sB.value, sC.value]);
+}
+try { [sB.value, sC.value] = JSON.parse(localStorage.img); } catch (e) {}
+sB.oninput = sC.oninput = applyImg;
+document.getElementById("bReset").onclick = () => { sB.value = sC.value = 1; applyImg(); };
+applyImg();
 let lastT = 0, last = -1, frames = 0, t0 = performance.now(), fps = 0;
 function loop() {
   if (video.currentTime !== last && performance.now() - lastT >= 1000 / MAXFPS) {
