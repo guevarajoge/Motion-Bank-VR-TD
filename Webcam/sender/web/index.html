@@ -131,7 +131,7 @@ function loop() {
     info.textContent = `fps ${fps.toFixed(1)}  person ${lm ? "yes" : "no"}  relay ${ws.readyState === 1 ? "connected" : "OFF"}  ` +
       `scale ${SCALE} hip ${HIP} flips ${FX},${FY},${FZ}`;
   }
-  requestAnimationFrame(loop);
+  setTimeout(loop, 10); // not rAF: keeps running when the window is hidden
 }
 loop();
 </script>
