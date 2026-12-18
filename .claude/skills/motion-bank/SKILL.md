@@ -24,6 +24,14 @@ description: Conventions and setup for the Motion Bank mocap → TouchDesigner p
 - The output is a **quad** between LeftHand, RightHand, RightFoot, LeftFoot; a debug toggle shows joint spheres + bone lines.
 - Economical first: a lightweight Receiver, not the full showcase patch (see ROADMAP.md).
 
+## Two sessions working together (one per laptop)
+- **Van Test session owns `Webcam/sender/`**; **Main MacBook session owns `Receiver/`**. Don't edit the other's folder.
+- Shared files: `ROADMAP.md`, this `SKILL.md`. `git pull --rebase` first, small edit, push at once, tell the other session in one line.
+- Same branch `feature/webcam-mocap`; always `git pull --rebase` before committing; no force-push.
+- Tags: sender `v0.x.y`, receiver `receiver-v0.x.y`.
+- Talk with SendMessage (session names: "MediaPipe pose tracking to OSC" = Van Test, "TouchDesigner project context" = Main MacBook; names may change, so check ListAgents). Plain text output doesn't reach the other session.
+- The OSC format below is the contract between Sender and Receiver: message the other session before changing it.
+
 ## Repo
 github.com/guevarajoge/Motion-Bank-VR-TD
 - `feature/osc-replay`: `Replay/replay_chunks_osc.py` + `Replay/REPORT.md` (replay recordings).
