@@ -20,8 +20,8 @@ Milestones are named; release tags (v0.x.y) follow semver separately.
 - [x] Data reaches the Main MacBook rig (rig moves).
 - [x] Ignore false detections (empty room).
 - [x] Test fixture: looping dance video instead of the webcam (`test-video.command`).
-- [ ] First live test with `showcase.7.toe` on the Main MacBook.
-- [ ] Tune scale / hip height / axis flips by eye; save the good values as defaults.
+- [x] First live test on the Main MacBook (receiver moves; upright, Y-up, hips 0.95 m).
+- [x] Axes/scale checked against a replayed recording: left = +x on both, no flip needed; defaults kept.
 - [ ] Smooth jitter (simple filter on hands and feet).
 - [ ] Fix any bones that look wrong (spine, shoulders, end sites).
 
