@@ -8,7 +8,8 @@
   #wrap { position: relative; width: 640px; margin: 10px auto; }
   video, canvas { position: absolute; top: 0; left: 0; width: 640px; height: 480px; object-fit: fill; transform: scaleX(-1); }
   body.file video, body.file canvas { transform: none; }
-  #drop { width: 640px; margin: 4px auto; color: #888; }
+  #drop { width: 640px; margin: 6px auto; color: #888; }
+  #drop button { font: inherit; padding: 2px 10px; }
   #stage { height: 480px; }
   #info { width: 640px; margin: 0 auto; white-space: pre; }
 </style>
@@ -16,7 +17,7 @@
 <body>
 <div id="wrap"><div id="stage"><video id="v" autoplay playsinline muted></video><canvas id="c" width="640" height="480"></canvas></div></div>
 <div id="info">loading…</div>
-<div id="drop">Test mode: drop a video file on this window to play it (loops) instead of the webcam. Or open with ?video=videos/NAME.mp4</div>
+<div id="drop">Source: <button id="bCam">Camera</button> <button id="bFile">Video file…</button> <input id="fileIn" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden> (or drop a video on this window; it loops)</div>
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "./mediapipe/vision_bundle.mjs";
 
@@ -113,6 +114,15 @@ function playFile(src) {
 }
 addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) playFile(URL.createObjectURL(f)); });
+async function useCamera() {
+  video.src = ""; document.body.classList.remove("file");
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, frameRate: 20 } });
+  video.play(); log("4 camera");
+}
+document.getElementById("bCam").onclick = useCamera;
+const fileIn = document.getElementById("fileIn");
+document.getElementById("bFile").onclick = () => fileIn.click();
+fileIn.onchange = () => { if (fileIn.files[0]) playFile(URL.createObjectURL(fileIn.files[0])); };
 if (P.get("video")) playFile(P.get("video"));
 else video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, frameRate: 20 } });
 if (video.readyState < 2) await new Promise(r => (video.onloadeddata = r));

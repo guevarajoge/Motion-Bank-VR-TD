@@ -4,7 +4,7 @@ Double-click **start.command**. The first time, type the main laptop's IP addres
 A Chrome window opens with the webcam and a green skeleton. Close the Terminal window to stop.
 
 **Test without a person:** double-click **test-video.command**. It plays a looping dance video
-(`web/videos/dancer.webm`) instead of the webcam. You can also drop any video file on the window.
+(`web/videos/dancer.webm`) instead of the webcam. In the window, the **Camera** / **Video file…** buttons switch the source (mp4, webm, mov), or drop a video on it.
 
 - Sends `/h:<Bone> x y z` (metres) to `<IP>:6161`, 29 bones, same names as `replay_chunks_osc.py`.
 - Change the IP: delete `target.txt`, or run `./start.command 192.168.x.x`.
