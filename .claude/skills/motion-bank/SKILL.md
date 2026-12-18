@@ -1,0 +1,48 @@
+---
+name: motion-bank
+description: Conventions and setup for the Motion Bank mocap → TouchDesigner project (two laptops, webcam pose → OSC sender, recorded-mocap replay). Use at the start of any session about Motion Bank, mocap, the rig, TouchDesigner showcase, webcam pose, OSC on port 6161, or the Motion-Bank-VR-TD repo.
+---
+
+# Motion Bank project
+
+## How to work with Jorge
+- **Very short answers.** A few lines, straight to the point. Long messages won't be read.
+- **Commit + push after every step that works.** Don't batch. Conventional commits
+  (`feat:`, `fix:`, `docs:`, `chore:`), semantic version tags (`v0.x.y`: fix → patch, feature → minor).
+  End commit messages with the session attribution lines.
+- Fastest, simplest solution. Both laptops are old: be economical with CPU/RAM.
+- Work on copies; never overwrite the user's real files.
+
+## The two laptops
+| Name | Role | Notes |
+|---|---|---|
+| **Van Test** | Webcam **sender** | MacBookPro11,2 (Mid-2014), Intel Iris Pro, macOS 15 via OpenCore Legacy Patcher. **Cannot run TouchDesigner** (needs AMD GPU on Intel Macs). |
+| **Main MacBook** | **Receiver**: TouchDesigner + `showcase.7.toe` rig | `osc/oscin1` listens on UDP **6161**. |
+
+## Repo
+github.com/guevarajoge/Motion-Bank-VR-TD
+- `feature/osc-replay`: `Replay/replay_chunks_osc.py` + `Replay/REPORT.md` (replay recordings).
+- `feature/webcam-mocap`: `Webcam/` (BONES.md = 29 rig bones + MediaPipe mapping), `Webcam/sender/`.
+- On Van Test: `~/Development/Ai/Claude/Motion-Bank-VR-TD` (sparse clone). `gh` is at `~/.local/bin/gh`.
+
+## OSC format the rig expects
+- One UDP message per bone: address `/h:<BoneName>`, args `x y z` float32, port 6161.
+- Without the `h:` prefix the rig ignores the data. The rig is in metres (recordings were mm → `--scale 0.001`).
+- End sites are renamed: `Head_ENDSITE→HeadEE`, `Left/RightHand_ENDSITE→Left/RightFingerBase`,
+  `Left/RightToeBase_ENDSITE→Left/RightFootEE`.
+
+## Webcam sender (Van Test): `Webcam/sender/`
+- Double-click `start.command` → asks for Main MacBook IP once (saved in `target.txt`), starts `relay.pl`,
+  opens Chrome at `http://localhost:8765/`.
+- Chain: Chrome page (MediaPipe pose **lite**, CPU) → WebSocket → `relay.pl` (macOS perl) → OSC UDP.
+- Chrome needs `--ignore-gpu-blocklist --enable-unsafe-swiftshader` (else MediaPipe fails with
+  `activeTexture` error). Safari doesn't work (hangs on detection). ~15 fps.
+- Frames are fed as ImageData from a 320×240 canvas. Tuning via URL params:
+  `scale`, `hip`, `fx/fy/fz`, `maxfps`.
+- Relay prints `page: LOG …` lines from the page: check these first when debugging.
+- To see the screen: `screencapture -x <file>` (Terminal has Screen Recording permission on Van Test).
+
+## Gotchas
+- Don't run `/usr/bin/python3` on a machine without Command Line Tools: it pops an installer.
+- Don't `pkill -f "perl relay.pl"` from a shell whose own command line contains that text; use `"perl [r]elay.pl"`.
+- Keychain prompt about "Chromium Safe Storage" / "TouchDesigner Web Render": click Deny.
