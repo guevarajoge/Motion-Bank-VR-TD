@@ -10,6 +10,7 @@ description: Conventions and setup for the Motion Bank mocap → TouchDesigner p
 - **Commit + push after every step that works.** Don't batch. Conventional commits
   (`feat:`, `fix:`, `docs:`, `chore:`), semantic version tags (`v0.x.y`: fix → patch, feature → minor).
   End commit messages with the session attribution lines.
+- **When Jorge's input or permission is needed, send a phone notification** (PushNotification tool; it reaches his phone via Remote Control). He is often away from both laptops, and a question only in the terminal goes unseen. Applies to both sessions. Lead with the action needed, e.g. "Main MacBook: approve sudo for tcpdump?". Don't notify for routine progress.
 - Fastest, simplest solution. Both laptops are old: be economical with CPU/RAM.
 - Work on copies; never overwrite the user's real files.
 
